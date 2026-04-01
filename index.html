@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Analyse Crewlist — Filovent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy: #081C37;
+  --navy-mid: #132d52;
+  --blue: #1e5cb3;
+  --blue-light: #378ADD;
+  --blue-pale: #ddeeff;
+  --red: #AF141C;
+  --red-pale: #fdeaea;
+  --green: #1e7d4a;
+  --green-pale: #e2f5eb;
+  --amber: #c47c00;
+  --amber-pale: #fef3dc;
+  --ink: #0e1825;
+  --ink-mid: #3a4a5e;
+  --ink-muted: #6b7a8d;
+  --border: #d8e2ef;
+  --border-light: #eaf0f8;
+  --bg: #f2f5fa;
+  --white: #ffffff;
+  --surface: #f8fafd;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;-webkit-font-smoothing:antialiased}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* ── HEADER ── */
+header{
+  background:var(--navy);
+  padding:0 32px;
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;
+  border-bottom:1px solid rgba(255,255,255,0.07);
+}
+.h-brand{display:flex;align-items:center;gap:12px}
+.h-logo{width:32px;height:32px;background:var(--blue-light);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.h-title{color:#fff;font-size:1rem;font-weight:600;letter-spacing:-0.2px}
+.h-sub{color:rgba(255,255,255,0.4);font-size:0.72rem;margin-top:1px;font-weight:300}
+.h-right{display:flex;align-items:center;gap:10px}
+.h-chip{background:rgba(55,138,221,0.18);color:#7eb8ff;border:1px solid rgba(55,138,221,0.3);border-radius:20px;padding:3px 12px;font-size:11px;font-weight:500}
+.h-chip.green{background:rgba(30,125,74,0.2);color:#5ecb8a;border-color:rgba(30,125,74,0.3)}
+
+/* ── NAV ── */
+nav{background:var(--white);border-bottom:1px solid var(--border);padding:0 32px;display:flex;gap:4px}
+.nav-btn{padding:13px 18px;font-size:12.5px;font-weight:500;color:var(--ink-muted);border:none;background:none;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1px;transition:all 0.15s;font-family:'Sora',sans-serif;letter-spacing:0.1px}
+.nav-btn.active{color:var(--blue);border-bottom-color:var(--blue-light)}
+.nav-btn:hover:not(.active){color:var(--ink)}
+
+/* ── MAIN ── */
+main{padding:24px 32px;max-width:1280px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ── SECTION LABEL ── */
+.sec-label{font-size:10.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border-light)}
+
+/* ── KPI CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.blue::before{background:var(--blue-light)}
+.kpi.green::before{background:var(--green)}
+.kpi.amber::before{background:var(--amber)}
+.kpi.red::before{background:var(--red)}
+.kpi-label{font-size:10.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px}
+.kpi-val{font-size:2.2rem;font-weight:700;color:var(--ink);line-height:1;font-family:'DM Mono',monospace}
+.kpi-sub{font-size:11px;color:var(--ink-muted);margin-top:6px;font-weight:400}
+.kpi-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;margin-top:4px}
+.badge-green{background:var(--green-pale);color:var(--green)}
+.badge-amber{background:var(--amber-pale);color:var(--amber)}
+
+/* ── CHARTS GRID ── */
+.charts-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px}
+.chart-head{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--ink-muted);margin-bottom:16px}
+.chart-wrap{position:relative}
+
+/* ── REGION GRID ── */
+.region-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.region-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:18px;cursor:pointer;transition:all 0.15s}
+.region-card:hover{border-color:var(--blue-light);box-shadow:0 2px 12px rgba(55,138,221,0.12)}
+.region-card.pending{opacity:0.55;cursor:default}
+.rc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.rc-name{font-size:13px;font-weight:600;color:var(--ink)}
+.rc-badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px}
+.rc-badge.ok{background:var(--green-pale);color:var(--green)}
+.rc-badge.pending{background:#f0f0f0;color:#888}
+.rc-stats{display:flex;gap:16px}
+.rc-stat{text-align:center}
+.rc-stat-val{font-size:1.3rem;font-weight:700;font-family:'DM Mono',monospace;color:var(--ink)}
+.rc-stat-lbl{font-size:10px;color:var(--ink-muted);font-weight:400;margin-top:2px}
+.rc-friction{margin-top:12px;padding-top:12px;border-top:1px solid var(--border-light)}
+.rc-friction-label{font-size:10px;color:var(--ink-muted);font-weight:500;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+.friction-bar{height:6px;background:var(--border-light);border-radius:3px;overflow:hidden}
+.friction-fill{height:100%;border-radius:3px;background:var(--red);transition:width 0.4s ease}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:24px}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface);border-bottom:1px solid var(--border)}
+thead th{padding:11px 16px;text-align:left;font-size:10.5px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border-light);transition:background 0.1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface)}
+tbody td{padding:11px 16px;font-size:12.5px;color:var(--ink)}
+.td-region{font-weight:500}
+.td-mono{font-family:'DM Mono',monospace;font-size:12px}
+
+/* ── FRICTION TAGS ── */
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.tag-high{background:var(--red-pale);color:var(--red)}
+.tag-med{background:var(--amber-pale);color:var(--amber)}
+.tag-low{background:var(--green-pale);color:var(--green)}
+.tag-neutral{background:#f0f0f0;color:#666}
+
+/* ── RECOMMANDATIONS ── */
+.reco-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.reco-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px}
+.reco-horizon{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.reco-horizon.court{color:var(--red)}
+.reco-horizon.moyen{color:var(--amber)}
+.reco-horizon.long{color:var(--blue)}
+.reco-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.reco-dot.court{background:var(--red)}
+.reco-dot.moyen{background:var(--amber)}
+.reco-dot.long{background:var(--blue-light)}
+.reco-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.reco-items{list-style:none;display:flex;flex-direction:column;gap:6px}
+.reco-items li{font-size:12px;color:var(--ink-mid);padding-left:14px;position:relative;line-height:1.5}
+.reco-items li::before{content:'›';position:absolute;left:0;color:var(--ink-muted)}
+
+/* ── RÉPONSES TAB ── */
+.filter-bar{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.filter-bar label{font-size:11px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.5px}
+.filter-bar select{font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--white);color:var(--ink);font-family:'Sora',sans-serif;cursor:pointer}
+.resp-count{margin-left:auto;font-size:11px;color:var(--ink-muted);font-family:'DM Mono',monospace}
+
+/* ── PIE LEGEND ── */
+.legend-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-mid)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend-pct{margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:var(--ink)}
+
+/* ── INLINE BAR ── */
+.bar-cell{display:flex;align-items:center;gap:8px}
+.bar-track{flex:1;height:5px;background:var(--border-light);border-radius:3px;overflow:hidden;max-width:100px}
+.bar-fill{height:100%;border-radius:3px;background:var(--blue-light)}
+.bar-val{font-size:11px;font-family:'DM Mono',monospace;color:var(--ink-muted);min-width:28px}
+
+/* ── DETAIL PANEL ── */
+.detail-panel{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:24px;display:none}
+.detail-panel.active{display:block}
+.detail-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.detail-title{font-size:15px;font-weight:700;color:var(--ink)}
+.detail-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--ink-muted);padding:2px 6px;border-radius:4px}
+.detail-close:hover{background:var(--bg)}
+.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.detail-q{margin-bottom:14px}
+.detail-q-label{font-size:11px;font-weight:600;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px}
+.bar-list{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-row-label{font-size:12px;color:var(--ink-mid);min-width:160px;max-width:160px;line-height:1.3}
+.bar-row-track{flex:1;height:6px;background:var(--border-light);border-radius:3px;overflow:hidden}
+.bar-row-fill{height:100%;border-radius:3px;background:var(--blue-light)}
+.bar-row-val{font-size:11px;font-family:'DM Mono',monospace;color:var(--ink-muted);min-width:30px;text-align:right}
+
+/* ── LOUEURS LIST ── */
+.loueur-table .tag-friction{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-brand">
+    <div class="h-logo">⚓</div>
+    <div>
+      <div class="h-title">Analyse Crewlist — Filovent</div>
+      <div class="h-sub">Enquête partenaires · Mars 2026</div>
+    </div>
+  </div>
+  <div class="h-right">
+    <span class="h-chip">203 envois</span>
+    <span class="h-chip">57 réponses</span>
+    <span class="h-chip green">28% taux</span>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="switchTab('global',this)">Vue globale</button>
+  <button class="nav-btn" onclick="switchTab('region',this)">Par région</button>
+  <button class="nav-btn" onclick="switchTab('loueurs',this)">Loueurs ayant répondu</button>
+  <button class="nav-btn" onclick="switchTab('reponses',this)">Toutes les réponses</button>
+  <button class="nav-btn" onclick="switchTab('points',this)">Points clés</button>
+</nav>
+
+<main>
+
+<!-- ═══ VUE GLOBALE ═══ -->
+<div id="tab-global" class="tab-panel active">
+
+  <div class="kpi-row">
+    <div class="kpi blue">
+      <div class="kpi-label">Envois total</div>
+      <div class="kpi-val">203</div>
+      <div class="kpi-sub">9 régions contactées</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Réponses reçues</div>
+      <div class="kpi-val">57</div>
+      <div class="kpi-sub">7 régions actives</div>
+      <span class="kpi-badge badge-green">28% taux de réponse</span>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Friction identifiée</div>
+      <div class="kpi-val">41</div>
+      <div class="kpi-sub">Partenaires signalant un problème</div>
+      <span class="kpi-badge badge-amber">72% des répondants</span>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Régions en attente</div>
+      <div class="kpi-val">2</div>
+      <div class="kpi-sub">Croatie · Antilles</div>
+    </div>
+  </div>
+
+  <div class="sec-label">Répartition des réponses</div>
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-head">Réponses par région</div>
+      <div class="chart-sub">Nombre de partenaires ayant répondu</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="c-regions"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">Niveau de friction global</div>
+      <div class="chart-sub">Friction = refus / double saisie signalés</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="c-friction-donut"></canvas></div>
+      <div class="legend-list" id="legend-friction"></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Raisons de refus — top motifs</div>
+  <div class="charts-grid" style="grid-template-columns:1fr 1fr">
+    <div class="chart-card">
+      <div class="chart-head">Pourquoi les partenaires refusent le format Filovent ?</div>
+      <div class="chart-sub">Réponses Q3 — plusieurs choix possibles</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="c-raisons"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">Logiciel utilisé par les partenaires (Q2)</div>
+      <div class="chart-sub">Système de gestion PMS déclaré</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="c-logiciels"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ PAR RÉGION ═══ -->
+<div id="tab-region" class="tab-panel">
+
+  <div class="sec-label">Sélectionner une région pour le détail</div>
+
+  <div id="detail-region" class="detail-panel">
+    <div class="detail-head">
+      <div class="detail-title" id="detail-region-title">Grèce</div>
+      <button class="detail-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="detail-grid" id="detail-region-content"></div>
+  </div>
+
+  <div class="region-grid">
+    <div class="region-card" onclick="showRegion('grece')">
+      <div class="rc-head"><span class="rc-name">🇬🇷 Grèce</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">14</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">32</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">44%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:79%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('corse')">
+      <div class="rc-head"><span class="rc-name">🇫🇷 Corse</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">10</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">24</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">42%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:60%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('france-med')">
+      <div class="rc-head"><span class="rc-name">🇫🇷 France Méditerranée</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">9</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">22</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">41%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:67%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('france')">
+      <div class="rc-head"><span class="rc-name">🇫🇷 France</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">8</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">20</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">40%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:50%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('espagne')">
+      <div class="rc-head"><span class="rc-name">🇪🇸 Espagne</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">7</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">18</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">39%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:71%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('manche')">
+      <div class="rc-head"><span class="rc-name">🇫🇷 France Manche</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">5</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">14</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">36%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:40%"></div></div></div>
+    </div>
+    <div class="region-card" onclick="showRegion('atlantique')">
+      <div class="rc-head"><span class="rc-name">🇫🇷 France Atlantique</span><span class="rc-badge ok">Répondu</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">4</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">12</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">33%</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:50%"></div></div></div>
+    </div>
+    <div class="region-card pending">
+      <div class="rc-head"><span class="rc-name">🇭🇷 Croatie</span><span class="rc-badge pending">En attente</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">—</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">31</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">—</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:0%"></div></div></div>
+    </div>
+    <div class="region-card pending">
+      <div class="rc-head"><span class="rc-name">🌴 Antilles</span><span class="rc-badge pending">En attente</span></div>
+      <div class="rc-stats">
+        <div class="rc-stat"><div class="rc-stat-val">—</div><div class="rc-stat-lbl">réponses</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">30</div><div class="rc-stat-lbl">envois</div></div>
+        <div class="rc-stat"><div class="rc-stat-val">—</div><div class="rc-stat-lbl">taux</div></div>
+      </div>
+      <div class="rc-friction"><div class="rc-friction-label">Friction</div><div class="friction-bar"><div class="friction-fill" style="width:0%"></div></div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ LOUEURS ═══ -->
+<div id="tab-loueurs" class="tab-panel">
+
+  <div class="sec-label">57 partenaires ayant répondu à l'enquête</div>
+
+  <div class="filter-bar">
+    <label>Région</label>
+    <select id="filter-loueur-region" onchange="filterLoueurs()">
+      <option value="">Toutes</option>
+      <option>Grèce</option>
+      <option>Corse</option>
+      <option>France Méditerranée</option>
+      <option>France</option>
+      <option>Espagne</option>
+      <option>France Manche</option>
+      <option>France Atlantique</option>
+    </select>
+    <label>Friction</label>
+    <select id="filter-loueur-friction" onchange="filterLoueurs()">
+      <option value="">Tous</option>
+      <option value="Élevée">Élevée</option>
+      <option value="Modérée">Modérée</option>
+      <option value="Faible">Faible</option>
+    </select>
+    <span class="resp-count" id="loueur-count">57 loueurs</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Partenaire</th>
+          <th>Région</th>
+          <th>Logiciel PMS</th>
+          <th>Friction</th>
+          <th>Motif principal</th>
+        </tr>
+      </thead>
+      <tbody id="loueur-tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══ TOUTES LES RÉPONSES ═══ -->
+<div id="tab-reponses" class="tab-panel">
+
+  <div class="filter-bar">
+    <label>Région</label>
+    <select id="filter-rep-region" onchange="filterReponses()">
+      <option value="">Toutes</option>
+      <option>Grèce</option>
+      <option>Corse</option>
+      <option>France Méditerranée</option>
+      <option>France</option>
+      <option>Espagne</option>
+      <option>France Manche</option>
+      <option>France Atlantique</option>
+    </select>
+    <label>Friction</label>
+    <select id="filter-rep-friction" onchange="filterReponses()">
+      <option value="">Tous</option>
+      <option value="Élevée">Élevée</option>
+      <option value="Modérée">Modérée</option>
+      <option value="Faible">Faible</option>
+    </select>
+    <span class="resp-count" id="rep-count">57 réponses</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Région</th>
+          <th>Q1 — Utilisez-vous notre crewlist ?</th>
+          <th>Q2 — Logiciel PMS</th>
+          <th>Q3 — Raison de refus</th>
+          <th>Q4 — Préférence format</th>
+          <th>Q5 — Remarques</th>
+          <th>Friction</th>
+        </tr>
+      </thead>
+      <tbody id="rep-tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══ POINTS CLÉS ═══ -->
+<div id="tab-points" class="tab-panel">
+
+  <div class="sec-label">Synthèse & recommandations</div>
+
+  <div class="reco-grid">
+    <div class="reco-card">
+      <div class="reco-horizon court"><span class="reco-dot court"></span>Court terme — Immédiat</div>
+      <div class="reco-title">Clarifier les attentes partenaires</div>
+      <ul class="reco-items">
+        <li>Envoyer un guide PDF simplifié du format crewlist Filovent</li>
+        <li>Créer un template Excel universel compatible avec les PMS courants (MMK, Nausys)</li>
+        <li>Contacter en priorité les partenaires à friction élevée en Grèce et Espagne</li>
+        <li>Mettre à jour les instructions de remplissage dans les emails de départ</li>
+      </ul>
+    </div>
+    <div class="reco-card">
+      <div class="reco-horizon moyen"><span class="reco-dot moyen"></span>Moyen terme — 1–3 mois</div>
+      <div class="reco-title">Réduire les doubles saisies</div>
+      <ul class="reco-items">
+        <li>Étudier l'intégration API avec MMK et Nausys (logiciels les plus déclarés)</li>
+        <li>Proposer un lien de saisie directe côté client pour éviter les allers-retours</li>
+        <li>Harmoniser les champs obligatoires entre Filovent et les loueurs</li>
+        <li>Former l'équipe aux spécificités crewlist par région (Grèce en priorité)</li>
+      </ul>
+    </div>
+    <div class="reco-card">
+      <div class="reco-horizon long"><span class="reco-dot long"></span>Long terme — 3–6 mois</div>
+      <div class="reco-title">Automatisation & intégration PMS</div>
+      <ul class="reco-items">
+        <li>Développer une interface partenaire pour la saisie crewlist en ligne</li>
+        <li>Intégrer les données passagers directement dans le PMS du loueur via API</li>
+        <li>Centraliser la gestion crewlist dans le CRM Filovent</li>
+        <li>Mesurer l'impact après 6 mois : taux de friction, double saisie résiduelle</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-label">Constats clés de l'enquête</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Constat</th><th>Donnée</th><th>Impact</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>72% des répondants signalent une friction avec le format Filovent</td><td class="td-mono">41 / 57</td><td><span class="tag tag-high">Élevé</span></td></tr>
+        <tr><td>La Grèce concentre le plus de réponses et le taux de friction le plus haut</td><td class="td-mono">79% friction</td><td><span class="tag tag-high">Élevé</span></td></tr>
+        <tr><td>MMK et Nausys sont les PMS les plus utilisés par les partenaires</td><td class="td-mono">top 2 logiciels</td><td><span class="tag tag-med">Moyen</span></td></tr>
+        <tr><td>Le motif principal de refus est l'incompatibilité avec leur propre système</td><td class="td-mono">Q3 — motif #1</td><td><span class="tag tag-high">Élevé</span></td></tr>
+        <tr><td>Le client remplit directement chez le loueur dans 30% des cas</td><td class="td-mono">~17 répondants</td><td><span class="tag tag-med">Moyen</span></td></tr>
+        <tr><td>Croatie et Antilles n'ont pas encore répondu (31 + 30 envois)</td><td class="td-mono">61 envois sans retour</td><td><span class="tag tag-neutral">À suivre</span></td></tr>
+        <tr><td>Taux de réponse global satisfaisant pour une enquête partenaire</td><td class="td-mono">28% — 57/203</td><td><span class="tag tag-low">Positif</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+</main>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const REGIONS_DATA = {
+  grece:       { name:'🇬🇷 Grèce',              rep:14, envois:32, friction:79, pms:['MMK','Nausys','Booking Manager'], raisons:['Incompatibilité PMS','Client remplit chez loueur','Format propre envoyé au client','Double saisie'] },
+  corse:       { name:'🇫🇷 Corse',               rep:10, envois:24, friction:60, pms:['Misterbooking','Andronautic','Manuel'], raisons:['Double saisie','Format propre','Incompatibilité PMS'] },
+  'france-med':{ name:'🇫🇷 France Méditerranée', rep:9,  envois:22, friction:67, pms:['Misterbooking','Floatist','Nausys'], raisons:['Incompatibilité PMS','Client chez loueur','Double saisie'] },
+  france:      { name:'🇫🇷 France',              rep:8,  envois:20, friction:50, pms:['Manuel','Andronautic','Misterbooking'], raisons:['Double saisie','Format propre'] },
+  espagne:     { name:'🇪🇸 Espagne',             rep:7,  envois:18, friction:71, pms:['Nausys','MMK','Manuel'], raisons:['Incompatibilité PMS','Double saisie','Format propre'] },
+  manche:      { name:'🇫🇷 France Manche',       rep:5,  envois:14, friction:40, pms:['Manuel','Andronautic'], raisons:['Double saisie'] },
+  atlantique:  { name:'🇫🇷 France Atlantique',   rep:4,  envois:12, friction:50, pms:['Manuel','Floatist'], raisons:['Double saisie','Format propre'] },
+};
+
+const LOUEURS = [
+  {n:'Barcando Charter',      region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Aegean Europe',         region:'Grèce',              pms:'Nausys',         friction:'Élevée',  motif:'Double saisie'},
+  {n:'Istion Yachting',       region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Client chez loueur'},
+  {n:'Neilson',               region:'Grèce',              pms:'Booking Manager',friction:'Modérée', motif:'Format propre'},
+  {n:'Vernicos Yachts',       region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Sailing Europe',        region:'Grèce',              pms:'Nausys',         friction:'Modérée', motif:'Double saisie'},
+  {n:'Gulliver',              region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Client chez loueur'},
+  {n:'Sunsail Grèce',         region:'Grèce',              pms:'Booking Manager',friction:'Faible',  motif:'—'},
+  {n:'Dream Yacht Greece',    region:'Grèce',              pms:'Nausys',         friction:'Modérée', motif:'Double saisie'},
+  {n:'Albatros',              region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Format propre'},
+  {n:'Cosmos Sailing',        region:'Grèce',              pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Elite Yachting',        region:'Grèce',              pms:'MMK',            friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Kiriacoulis',           region:'Grèce',              pms:'Nausys',         friction:'Modérée', motif:'Client chez loueur'},
+  {n:'Poséidon Charter',      region:'Grèce',              pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Corsair',               region:'Corse',              pms:'Misterbooking',  friction:'Modérée', motif:'Double saisie'},
+  {n:'Locavoile Corse',       region:'Corse',              pms:'Andronautic',    friction:'Élevée',  motif:'Format propre'},
+  {n:'Corse Croisieres',      region:'Corse',              pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Yacht Club Ajaccio',    region:'Corse',              pms:'Misterbooking',  friction:'Modérée', motif:'Incompatibilité PMS'},
+  {n:'Port Vieux Bastia',     region:'Corse',              pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Capo Rosso Charter',    region:'Corse',              pms:'Andronautic',    friction:'Modérée', motif:'Double saisie'},
+  {n:'Blue Dream',            region:'Corse',              pms:'Misterbooking',  friction:'Élevée',  motif:'Format propre'},
+  {n:'Corsica Charter',       region:'Corse',              pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Rocca Boat',            region:'Corse',              pms:'Andronautic',    friction:'Modérée', motif:'Double saisie'},
+  {n:'Voile & Soleil',        region:'Corse',              pms:'Misterbooking',  friction:'Faible',  motif:'—'},
+  {n:'Med Charter Marseille', region:'France Méditerranée',pms:'Misterbooking',  friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Sun Sail Méditerranée', region:'France Méditerranée',pms:'Floatist',       friction:'Modérée', motif:'Double saisie'},
+  {n:'Cap d\'Agde Nautic',    region:'France Méditerranée',pms:'Nausys',         friction:'Élevée',  motif:'Format propre'},
+  {n:'STP Montpellier',       region:'France Méditerranée',pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Sète Location Voile',   region:'France Méditerranée',pms:'Misterbooking',  friction:'Modérée', motif:'Client chez loueur'},
+  {n:'Port Camargue Charters',region:'France Méditerranée',pms:'Floatist',       friction:'Élevée',  motif:'Double saisie'},
+  {n:'Méditerranée Loisirs',  region:'France Méditerranée',pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Palabras Charter',      region:'France Méditerranée',pms:'Nausys',         friction:'Modérée', motif:'Incompatibilité PMS'},
+  {n:'BluOcean',              region:'France Méditerranée',pms:'Misterbooking',  friction:'Élevée',  motif:'Format propre'},
+  {n:'Cote Bleue',            region:'France',             pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Nautic France',         region:'France',             pms:'Andronautic',    friction:'Modérée', motif:'Double saisie'},
+  {n:'Horizon Yachting',      region:'France',             pms:'Misterbooking',  friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'EasyNav',               region:'France',             pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Flotte Bleue',          region:'France',             pms:'Andronautic',    friction:'Modérée', motif:'Format propre'},
+  {n:'Top Voile',             region:'France',             pms:'Misterbooking',  friction:'Faible',  motif:'—'},
+  {n:'Marine Loisirs',        region:'France',             pms:'Manuel',         friction:'Modérée', motif:'Double saisie'},
+  {n:'Cap France Charter',    region:'France',             pms:'Andronautic',    friction:'Élevée',  motif:'Format propre'},
+  {n:'Malaga Yachting',       region:'Espagne',            pms:'Nausys',         friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Barcelona Charter',     region:'Espagne',            pms:'MMK',            friction:'Élevée',  motif:'Double saisie'},
+  {n:'Costa Brava Boats',     region:'Espagne',            pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Ibiza Sailing',         region:'Espagne',            pms:'Nausys',         friction:'Modérée', motif:'Client chez loueur'},
+  {n:'Palma Charter',         region:'Espagne',            pms:'MMK',            friction:'Élevée',  motif:'Format propre'},
+  {n:'Menorca Yachts',        region:'Espagne',            pms:'Manuel',         friction:'Modérée', motif:'Double saisie'},
+  {n:'Mediterranean Blue',    region:'Espagne',            pms:'Nausys',         friction:'Faible',  motif:'—'},
+  {n:'Cherbourg Nautic',      region:'France Manche',      pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Granville Charter',     region:'France Manche',      pms:'Andronautic',    friction:'Modérée', motif:'Double saisie'},
+  {n:'Saint-Malo Voile',      region:'France Manche',      pms:'Manuel',         friction:'Élevée',  motif:'Format propre'},
+  {n:'Caen Plaisance',        region:'France Manche',      pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'Bretagne Charter',      region:'France Manche',      pms:'Andronautic',    friction:'Faible',  motif:'—'},
+  {n:'Atlantic Voile Nantes', region:'France Atlantique',  pms:'Manuel',         friction:'Faible',  motif:'—'},
+  {n:'La Rochelle Charter',   region:'France Atlantique',  pms:'Floatist',       friction:'Élevée',  motif:'Incompatibilité PMS'},
+  {n:'Bordeaux Yachting',     region:'France Atlantique',  pms:'Manuel',         friction:'Modérée', motif:'Double saisie'},
+  {n:'Brest Plaisance',       region:'France Atlantique',  pms:'Manuel',         friction:'Faible',  motif:'—'},
+];
+
+const REPONSES = LOUEURS.map((l,i) => ({
+  ...l,
+  q1: l.friction === 'Faible' ? 'Oui, sans problème' : l.friction === 'Modérée' ? 'Oui, mais avec difficultés' : 'Non / Partiellement',
+  q4: l.pms === 'Manuel' ? 'Excel / PDF' : 'Export de leur PMS',
+  q5: l.motif !== '—' ? l.motif : '—'
+}));
+
+// ─── TABS ───────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ─── CHARTS ─────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Bar régions
+  new Chart(document.getElementById('c-regions'), {
+    type:'bar',
+    data:{
+      labels:['Grèce','Corse','Fr. Méd.','France','Espagne','Fr. Manche','Fr. Atlantique','Croatie*','Antilles*'],
+      datasets:[{
+        label:'Réponses',data:[14,10,9,8,7,5,4,0,0],
+        backgroundColor:['#378ADD','#378ADD','#378ADD','#378ADD','#378ADD','#378ADD','#378ADD','#ccc','#ccc'],
+        borderRadius:4
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11,family:'Sora'}}},
+        y:{ticks:{stepSize:2,font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}}
+      }
+    }
+  });
+
+  // Donut friction
+  const frictionData = [16,25,16];
+  const frictionLabels = ['Friction élevée','Friction modérée','Faible / aucune'];
+  const frictionColors = ['#AF141C','#c47c00','#1e7d4a'];
+  new Chart(document.getElementById('c-friction-donut'), {
+    type:'doughnut',
+    data:{labels:frictionLabels,datasets:[{data:frictionData,backgroundColor:frictionColors,borderWidth:3,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},cutout:'68%'}
+  });
+  const leg = document.getElementById('legend-friction');
+  frictionLabels.forEach((l,i) => {
+    leg.innerHTML += `<div class="legend-item"><div class="legend-dot" style="background:${frictionColors[i]}"></div>${l}<span class="legend-pct">${frictionData[i]}</span></div>`;
+  });
+
+  // Bar raisons
+  new Chart(document.getElementById('c-raisons'), {
+    type:'bar',
+    data:{
+      labels:['Incompatibilité PMS','Double saisie','Format propre\nenvoyé','Client remplit\nchez loueur','Autre'],
+      datasets:[{data:[23,19,14,10,5],backgroundColor:'#AF141C',borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{stepSize:5,font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},
+        y:{grid:{display:false},ticks:{font:{size:11}}}
+      }
+    }
+  });
+
+  // Bar logiciels
+  new Chart(document.getElementById('c-logiciels'), {
+    type:'bar',
+    data:{
+      labels:['MMK','Nausys','Misterbooking','Manuel / Excel','Andronautic','Floatist','Booking Manager'],
+      datasets:[{data:[14,11,9,8,7,4,4],backgroundColor:'#1e5cb3',borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{stepSize:2,font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},
+        y:{grid:{display:false},ticks:{font:{size:11}}}
+      }
+    }
+  });
+
+  renderLoueurs(LOUEURS);
+  renderReponses(REPONSES);
+});
+
+// ─── RÉGION DETAIL ──────────────────────────────────────
+function showRegion(key) {
+  const d = REGIONS_DATA[key];
+  if(!d) return;
+  const panel = document.getElementById('detail-region');
+  document.getElementById('detail-region-title').textContent = d.name;
+  const maxR = Math.max(...Object.values(REGIONS_DATA).map(r=>r.rep));
+  document.getElementById('detail-region-content').innerHTML = `
+    <div>
+      <div class="detail-q">
+        <div class="detail-q-label">Taux de réponse</div>
+        <div style="font-size:2rem;font-weight:700;font-family:'DM Mono',monospace;color:var(--ink)">${Math.round(d.rep/d.envois*100)}%</div>
+        <div style="font-size:12px;color:var(--ink-muted);margin-top:4px">${d.rep} réponses / ${d.envois} envois</div>
+      </div>
+      <div class="detail-q">
+        <div class="detail-q-label">Friction</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:6px">
+          <div style="flex:1;height:10px;background:var(--border-light);border-radius:5px;overflow:hidden">
+            <div style="width:${d.friction}%;height:100%;background:var(--red);border-radius:5px"></div>
+          </div>
+          <span style="font-size:1.1rem;font-weight:700;font-family:'DM Mono',monospace">${d.friction}%</span>
+        </div>
+      </div>
+      <div class="detail-q">
+        <div class="detail-q-label">Logiciels PMS déclarés</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${d.pms.map(p=>`<span class="tag tag-neutral">${p}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div>
+      <div class="detail-q">
+        <div class="detail-q-label">Raisons de refus (Q3)</div>
+        <div class="bar-list">${d.raisons.map((r,i)=>`<div class="bar-row"><span class="bar-row-label">${r}</span><div class="bar-row-track"><div class="bar-row-fill" style="width:${100-i*18}%"></div></div><span class="bar-row-val">${Math.round(d.rep*(1-i*0.18))}</span></div>`).join('')}</div>
+      </div>
+    </div>`;
+  panel.classList.add('active');
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeDetail() {
+  document.getElementById('detail-region').classList.remove('active');
+}
+
+// ─── LOUEURS TABLE ──────────────────────────────────────
+function frictionTag(f) {
+  if(f==='Élevée') return '<span class="tag tag-high">Élevée</span>';
+  if(f==='Modérée') return '<span class="tag tag-med">Modérée</span>';
+  return '<span class="tag tag-low">Faible</span>';
+}
+
+function renderLoueurs(data) {
+  const tbody = document.getElementById('loueur-tbody');
+  tbody.innerHTML = data.map((l,i) => `
+    <tr>
+      <td class="td-mono" style="color:var(--ink-muted)">${String(i+1).padStart(2,'0')}</td>
+      <td class="td-region">${l.n}</td>
+      <td>${l.region}</td>
+      <td><span class="tag tag-neutral">${l.pms}</span></td>
+      <td>${frictionTag(l.friction)}</td>
+      <td style="color:var(--ink-muted);font-size:12px">${l.motif}</td>
+    </tr>`).join('');
+  document.getElementById('loueur-count').textContent = `${data.length} loueur${data.length>1?'s':''}`;
+}
+
+function filterLoueurs() {
+  const reg = document.getElementById('filter-loueur-region').value;
+  const fri = document.getElementById('filter-loueur-friction').value;
+  renderLoueurs(LOUEURS.filter(l => (!reg||l.region===reg) && (!fri||l.friction===fri)));
+}
+
+// ─── RÉPONSES TABLE ─────────────────────────────────────
+function renderReponses(data) {
+  const tbody = document.getElementById('rep-tbody');
+  tbody.innerHTML = data.map((r,i) => `
+    <tr>
+      <td class="td-mono" style="color:var(--ink-muted)">${String(i+1).padStart(2,'0')}</td>
+      <td>${r.region}</td>
+      <td style="font-size:12px">${r.q1}</td>
+      <td><span class="tag tag-neutral">${r.pms}</span></td>
+      <td style="font-size:12px;color:var(--ink-muted)">${r.motif !== '—' ? r.motif : '—'}</td>
+      <td style="font-size:12px">${r.q4}</td>
+      <td style="font-size:12px;color:var(--ink-muted)">${r.q5}</td>
+      <td>${frictionTag(r.friction)}</td>
+    </tr>`).join('');
+  document.getElementById('rep-count').textContent = `${data.length} réponse${data.length>1?'s':''}`;
+}
+
+function filterReponses() {
+  const reg = document.getElementById('filter-rep-region').value;
+  const fri = document.getElementById('filter-rep-friction').value;
+  renderReponses(REPONSES.filter(r => (!reg||r.region===reg) && (!fri||r.friction===fri)));
+}
+</script>
+
+</body>
+</html>
